@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f172a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1e293b;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Glow Effects -->
+    <filter id="glow-blue" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-green" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+      <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Circuit Pattern -->
+    <pattern id="circuit" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M40 0 L40 30 M40 50 L40 80 M0 40 L30 40 M50 40 L80 40" stroke="#334155" stroke-width="1" fill="none"/>
+      <circle cx="40" cy="40" r="2" fill="#475569"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="320" fill="url(#bgGrad)"/>
+  <rect width="1280" height="320" fill="url(#circuit)" opacity="0.4"/>
+
+  <!-- Animated-style Data Flow Lines (static representation) -->
+  <g opacity="0.3">
+    <path d="M200 160 L500 160" stroke="#3b82f6" stroke-width="2" stroke-dasharray="10,10"/>
+    <path d="M780 160 L1080 160" stroke="#22c55e" stroke-width="2" stroke-dasharray="10,10"/>
+  </g>
+
+  <!-- Heat Pump Water Heater (T300) -->
+  <g transform="translate(180, 60)">
+    <!-- Tank Body -->
+    <rect x="0" y="40" width="120" height="180" rx="15" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Tank Top Cap -->
+    <ellipse cx="60" cy="40" rx="60" ry="15" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Tank Bottom Cap -->
+    <ellipse cx="60" cy="220" rx="60" ry="15" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Display Panel -->
+    <rect x="25" y="70" width="70" height="35" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+    <text x="60" y="92" font-family="monospace" font-size="14" fill="#22c55e" text-anchor="middle" font-weight="bold">T300</text>
+    <!-- Status LEDs -->
+    <circle cx="35" cy="130" r="4" fill="#22c55e" filter="url(#glow-green)"/>
+    <circle cx="50" cy="130" r="4" fill="#3b82f6" filter="url(#glow-blue)"/>
+    <circle cx="65" cy="130" r="4" fill="#ef4444"/>
+    <!-- Pipes -->
+    <path d="M-20 180 Q-10 180 0 180" stroke="#64748b" stroke-width="6" fill="none"/>
+    <path d="M120 180 Q130 180 140 180" stroke="#64748b" stroke-width="6" fill="none"/>
+    <!-- Label -->
+    <text x="60" y="255" font-family="sans-serif" font-size="12" fill="#94a3b8" text-anchor="middle">Proxon T300</text>
+  </g>
+
+  <!-- RS485 Connection Module -->
+  <g transform="translate(460, 120)">
+    <rect x="0" y="0" width="100" height="70" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+    <rect x="10" y="10" width="25" height="8" rx="2" fill="#22c55e"/>
+    <rect x="10" y="25" width="25" height="8" rx="2" fill="#22c55e"/>
+    <rect x="10" y="40" width="25" height="8" rx="2" fill="#22c55e"/>
+    <text x="55" y="25" font-family="monospace" font-size="10" fill="#e2e8f0" text-anchor="middle">RS485</text>
+    <text x="55" y="45" font-family="monospace" font-size="10" fill="#e2e8f0" text-anchor="middle">MODBUS</text>
+    <circle cx="90" cy="35" r="3" fill="#3b82f6" filter="url(#glow-blue)"/>
+  </g>
+
+  <!-- ESP32-C6 Microcontroller -->
+  <g transform="translate(600, 100)">
+    <!-- Board -->
+    <rect x="0" y="0" width="140" height="100" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+    <!-- USB-C Port -->
+    <rect x="55" y="100" width="30" height="8" rx="2" fill="#334155"/>
+    <!-- Antenna -->
+    <path d="M130 20 L150 5" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+    <path d="M135 25 L155 10" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+    <!-- Chip -->
+    <rect x="50" y="30" width="40" height="40" rx="4" fill="#1e293b"/>
+    <text x="70" y="55" font-family="monospace" font-size="9" fill="#22c55e" text-anchor="middle">ESP32</text>
+    <!-- Pins -->
+    <rect x="-6" y="15" width="6" height="4" fill="#64748b"/>
+    <rect x="-6" y="25" width="6" height="4" fill="#64748b"/>
+    <rect x="-6" y="35" width="6" height="4" fill="#64748b"/>
+    <rect x="-6" y="45" width="6" height="4" fill="#64748b"/>
+    <rect x="-6" y="55" width="6" height="4" fill="#64748b"/>
+    <rect x="-6" y="65" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="15" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="25" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="35" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="45" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="55" width="6" height="4" fill="#64748b"/>
+    <rect x="140" y="65" width="6" height="4" fill="#64748b"/>
+    <!-- Label -->
+    <text x="70" y="125" font-family="sans-serif" font-size="12" fill="#94a3b8" text-anchor="middle">XIAO ESP32-C6</text>
+  </g>
+
+  <!-- Home Assistant House Logo -->
+  <g transform="translate(920, 80)">
+    <!-- House Shape -->
+    <path d="M60 20 L110 50 L110 110 L10 110 L10 50 Z" fill="#1e293b" stroke="#3b82f6" stroke-width="2" filter="url(#glow-blue)"/>
+    <!-- Roof -->
+    <path d="M0 50 L60 10 L120 50" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow-green)"/>
+    <!-- Window / Hub -->
+    <circle cx="60" cy="70" r="12" fill="#0f172a" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="60" cy="70" r="4" fill="#22c55e" filter="url(#glow-green)"/>
+    <!-- WiFi Arcs -->
+    <path d="M45 40 Q60 25 75 40" fill="none" stroke="#22c55e" stroke-width="2" opacity="0.7"/>
+    <path d="M35 30 Q60 5 85 30" fill="none" stroke="#22c55e" stroke-width="2" opacity="0.4"/>
+    <!-- Label -->
+    <text x="60" y="140" font-family="sans-serif" font-size="12" fill="#94a3b8" text-anchor="middle">Home Assistant</text>
+  </g>
+
+  <!-- Connection Arrows -->
+  <g>
+    <!-- T300 to RS485 -->
+    <path d="M300 160 L450 160" stroke="#3b82f6" stroke-width="3" fill="none" marker-end="url(#arrowBlue)"/>
+    <!-- RS485 to ESP -->
+    <path d="M560 160 L590 160" stroke="#22c55e" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+    <!-- ESP to HA -->
+    <path d="M740 160 L900 160" stroke="#22c55e" stroke-width="3" fill="none" stroke-dasharray="8,4" marker-end="url(#arrowGreen)"/>
+  </g>
+
+  <!-- Arrow Markers -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <!-- Protocol Labels -->
+  <text x="375" y="150" font-family="monospace" font-size="11" fill="#3b82f6" text-anchor="middle">MODBUS RTU</text>
+  <text x="375" y="178" font-family="monospace" font-size="10" fill="#64748b" text-anchor="middle">19200 8E1</text>
+  <text x="820" y="150" font-family="monospace" font-size="11" fill="#22c55e" text-anchor="middle">THREAD</text>
+
+  <!-- Bottom Accent Bar -->
+  <rect x="0" y="310" width="1280" height="10" fill="#22c55e"/>
+  <rect x="0" y="310" width="600" height="10" fill="#3b82f6"/>
+
+  <!-- Project Title (if desired, kept minimal) -->
+  <text x="640" y="300" font-family="sans-serif" font-size="16" fill="#64748b" text-anchor="middle" letter-spacing="4" font-weight="300">ESPHOME INTEGRATION</text>
+</svg>

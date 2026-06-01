@@ -1,0 +1,541 @@
+# ============================================================
+# Proxon T300 — ESPHome Konfiguration
+# ============================================================
+# Stand: 2026-06-01
+# Getestet und korrigiert nach zathras777/t300 Register-Tabelle
+#
+# WICHTIGE HARDWARE-EINSTELLUNGEN:
+#   - GND: ESP-GND → T300-X17-Pin3 (GND) MUSS verbunden sein!
+#   - RS485 A/B: GETAUSCHT (Waveshare-A → T300-B, Waveshare-B → T300-A)
+#   - UART: RX=GPIO22 (D5), TX=GPIO23 (D4)
+#   - T300-Modbus-Adresse: 20
+#   - T300-Setting F17 "Modbus Write Enabled" muss AUF EIN stehen!
+#
+# GETESTET:
+#   ✅ Switches funktionieren (Hauptschalter, Boost, Legionellen, PV)
+#   ✅ Sensoren liefern plausible Werte
+#   ✅ Numbers sind schreibbar (Soll-Temp, Standby, Heizstab-Soll)
+#   ✅ Keine Timeouts, keine CRC-Fehler
+#
+# BEKANNTES VERHALTEN:
+#   - Der T300 unterstützt KEIN Multi-Register-Read (register_count: 1 erforderlich)
+#   - update_interval: 30s ist ausreichend für Warmwasser-Temperaturen
+#   - "Human readable" Adressen aus der Doku = 1-basiert; in YAML = 0-basiert (minus 1)
+# ============================================================
+
+esphome:
+  name: proxon-t300
+  friendly_name: Proxon T300
+  min_version: 2025.6.0
+  area: Heizung
+  project:
+    name: alexheckmann.proxont300
+    version: "3.0"
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret proxon_api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret proxon_ota_password
+
+network:
+  enable_ipv6: true
+
+openthread:
+  tlv: !secret proxon_thread_tlv
+  device_type: FTD
+
+# ============================================================
+# UART & RS485
+# ============================================================
+uart:
+  id: mod_bus_uart
+  rx_pin: GPIO22        # D5 — empirisch getestet
+  tx_pin: GPIO23        # D4 — empirisch getestet
+  baud_rate: 19200
+  data_bits: 8
+  parity: EVEN
+  stop_bits: 1
+  rx_buffer_size: 256
+
+modbus:
+  id: modbus_in
+  uart_id: mod_bus_uart
+
+modbus_controller:
+  - id: proxon_t300
+    address: 0x14            # Modbus-ID 20
+    modbus_id: modbus_in
+    update_interval: 30s
+
+# ============================================================
+# SENSOREN (Input Registers / READ)
+# ============================================================
+# Adressen basieren auf der GitHub-Doku (zathras777/t300).
+# "Human readable" Adressen aus der Doku MINUS 1 für 0-basierte Modbus-Adressen.
+#
+# Skalierung: Werte mit Dezimalstelle sind ×10 gespeichert.
+# Negative Temperaturen (Large): Wert -1000, dann ÷10
+# Negative Temperaturen (Small): Wert -100, dann ÷10
+# ============================================================
+sensor:
+  # --- Input Register 14 = Modbus address 13 ---
+  # Tank unten (Bottom tank temp)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Wassertemperatur Tank Unten"
+    id: t300_wassertemp_unten
+    register_type: read
+    address: 13
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:thermometer-water
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 15 = Modbus address 14 ---
+  # Tank mitte (Center tank temp) = "Wassertemperatur"
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Wassertemperatur Tank Mitte"
+    id: t300_wassertemp_mitte
+    register_type: read
+    address: 14
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:thermometer-water
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 13 = Modbus address 12 ---
+  # Verdampfertemperatur (Evaporator temp)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Verdampfertemperatur"
+    id: t300_temp_verdampfer
+    register_type: read
+    address: 12
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:snowflake-thermometer
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 12 = Modbus address 11 ---
+  # Temperatur vor Verdampfer (Pre-evaporation temp)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Temp Vor Verdampfer"
+    id: t300_temp_vor_verdampfer
+    register_type: read
+    address: 11
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:snowflake-thermometer
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 16 = Modbus address 15 ---
+  # Kompressortemperatur
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Kompressortemperatur"
+    id: t300_temp_kompressor
+    register_type: read
+    address: 15
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:thermometer
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 17 = Modbus address 16 ---
+  # Saugleitungstemperatur
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Saugleitungstemperatur"
+    id: t300_temp_saugleitung
+    register_type: read
+    address: 16
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:thermometer
+    filters:
+      - lambda: |-
+          if (x > 700.0) {
+            return (x - 1000.0) * 0.1;
+          } else {
+            return x * 0.1;
+          }
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 24 = Modbus address 23 ---
+  # Heizelementwert (Heat element value)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Heizelementwert"
+    id: t300_heizelement_wert
+    register_type: read
+    address: 23
+    unit_of_measurement: "°C"
+    value_type: S_WORD
+    register_count: 1
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:fire
+    filters:
+      - multiply: 0.1
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+
+  # --- Input Register 39 = Modbus address 38 ---
+  # Lüftergeschwindigkeit
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Lüftergeschwindigkeit"
+    id: t300_luefter_geschw
+    register_type: read
+    address: 38
+    unit_of_measurement: "U/min"
+    value_type: U_WORD
+    register_count: 1
+    state_class: measurement
+    accuracy_decimals: 0
+    icon: mdi:fan
+
+  # --- Input Register 60 = Modbus address 59 ---
+  # Betriebssekunden (0–7199)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Betriebssekunden"
+    id: t300_betriebssekunden
+    register_type: read
+    address: 59
+    unit_of_measurement: "s"
+    value_type: U_WORD
+    register_count: 1
+    accuracy_decimals: 0
+    icon: mdi:timer-sand
+
+  # --- Input Register 61 = Modbus address 60 ---
+  # 2h-Blöcke (Gesamtstunden = r59 + r60 × 7200)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Betriebsstunden 2h-Blöcke"
+    id: t300_betriebsbloecke
+    register_type: read
+    address: 60
+    unit_of_measurement: "×7200s"
+    value_type: U_WORD
+    register_count: 1
+    accuracy_decimals: 0
+    icon: mdi:counter
+
+  # ESP32-C6 interner Temperatursensor
+  - platform: internal_temperature
+    name: "T300 ESP32 Chip Temperatur"
+    id: t300_esp32_temp
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:chip
+
+  # --- Template-Sensor: Gesamtbetriebsstunden ---
+  # Berechnet aus Betriebssekunden + Betriebsblöcke × 7200s
+  - platform: template
+    name: "T300 Betriebsstunden Gesamt"
+    id: t300_betriebsstunden_gesamt
+    unit_of_measurement: "h"
+    device_class: duration
+    accuracy_decimals: 2
+    icon: mdi:clock-outline
+    update_interval: 60s
+    lambda: |-
+      if (id(t300_betriebssekunden).has_state() && id(t300_betriebsbloecke).has_state()) {
+        float sekunden = id(t300_betriebssekunden).state;
+        float bloecke = id(t300_betriebsbloecke).state;
+        return (bloecke * 7200.0 + sekunden) / 3600.0;
+      } else {
+        return NAN;
+      }
+
+# ============================================================
+# BINARY SENSOREN (Input Registers / READ — Status-Flags)
+# ============================================================
+binary_sensor:
+  # Input Register 25 = Modbus address 24
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Kompressor Aktiv"
+    id: t300_kompressor_aktiv
+    register_type: read
+    address: 24
+    bitmask: 1
+    device_class: running
+    icon: mdi:air-conditioner
+
+  # Input Register 26 = Modbus address 25
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Zusatzheizung Aktiv"
+    id: t300_zusatzheizung_aktiv
+    register_type: read
+    address: 25
+    bitmask: 1
+    device_class: heat
+    icon: mdi:radiator
+
+  # Input Register 27 = Modbus address 26
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Heizelement Läuft"
+    id: t300_heizelement_laeuft
+    register_type: read
+    address: 26
+    bitmask: 1
+    device_class: heat
+    icon: mdi:heating-coil
+
+  # Input Register 28 = Modbus address 27
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Lüfter Aktiv"
+    id: t300_luefter_aktiv
+    register_type: read
+    address: 27
+    bitmask: 1
+    device_class: running
+    icon: mdi:fan
+
+  # Input Register 29 = Modbus address 28
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Abtau-Status"
+    id: t300_abtau_status
+    register_type: read
+    address: 28
+    bitmask: 1
+    device_class: running
+    icon: mdi:snowflake-melt
+
+  # ESP-Online-Status
+  - platform: status
+    name: "T300 Online"
+    icon: mdi:wifi
+
+  # --- Template: T300 Verfügbar ---
+  # Prüft ob die Modbus-Kommunikation läuft (Tank-Mitte hat State)
+  - platform: template
+    name: "T300 Verfügbar"
+    id: t300_verfuegbar
+    device_class: connectivity
+    icon: mdi:water-boiler
+    lambda: |-
+      return id(t300_wassertemp_mitte).has_state();
+
+# ============================================================
+# SCHALTER (Holding Registers — Schreibzugriff)
+# ============================================================
+# F17 "Modbus Write Enabled" am T300 muss EIN sein!
+# ============================================================
+switch:
+  # Holding Register 3 = Modbus address 2
+  # System-Status (Hauptschalter)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Hauptschalter"
+    id: t300_betrieb
+    register_type: holding
+    address: 2
+    bitmask: 1
+    icon: mdi:power
+
+  # Holding Register 2 = Modbus address 1
+  # Boost / Heizstab
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Heizstab Boost"
+    id: t300_boost
+    register_type: holding
+    address: 1
+    bitmask: 1
+    icon: mdi:rocket-launch
+
+  # Holding Register 11 = Modbus address 10
+  # Solar PV aktiv
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 PV-Funktion"
+    id: t300_pv_funktion
+    register_type: holding
+    address: 10
+    bitmask: 1
+    icon: mdi:solar-power
+
+  # Holding Register 26 = Modbus address 25
+  # Legionellenfunktion
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Legionellenfunktion"
+    id: t300_legionellen
+    register_type: holding
+    address: 25
+    bitmask: 1
+    icon: mdi:bacteria
+
+# ============================================================
+# EINSTELLWERTE (Holding Registers — Schreibzugriff)
+# ============================================================
+# F17 "Modbus Write Enabled" am T300 muss EIN sein!
+# ============================================================
+number:
+  # Holding Register 1 = Modbus address 0
+  # Soll-Temperatur (Zielwert Warmwasser)
+  # HINWEIS: Bei number.modbus_controller ist multiply ein DIVISOR!
+  #   Read:  raw / multiply = display
+  #   Write: display * multiply = raw
+  # Der Register-Rohwert ist 500 (für 50°C) → multiply: 10
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Soll-Temperatur"
+    id: t300_soll_temperatur
+    register_type: holding
+    address: 0
+    value_type: S_WORD
+    min_value: 10
+    max_value: 65
+    step: 1
+    multiply: 10
+    unit_of_measurement: "°C"
+    device_class: temperature
+    icon: mdi:thermometer-chevron-up
+    mode: box
+
+  # Holding Register 10 = Modbus address 9
+  # Display Standby Zeit (Sekunden)
+  # HINWEIS: Keine Skalierung (Register-Wert 10 = 10s)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Display Standby"
+    id: t300_display_standby
+    register_type: holding
+    address: 9
+    value_type: S_WORD
+    min_value: 1
+    max_value: 300
+    step: 1
+    unit_of_measurement: "s"
+    icon: mdi:timer-cog-outline
+    mode: box
+
+  # Holding Register 4 = Modbus address 3
+  # Heizstab Soll-Temperatur
+  # HINWEIS: multiply ist DIVISOR (Rohwert 430 → 43°C)
+  - platform: modbus_controller
+    modbus_controller_id: proxon_t300
+    name: "T300 Heizstab Soll-Temperatur"
+    id: t300_heizstab_soll
+    register_type: holding
+    address: 3
+    value_type: S_WORD
+    min_value: 10
+    max_value: 80
+    step: 1
+    multiply: 10
+    unit_of_measurement: "°C"
+    device_class: temperature
+    icon: mdi:heating-coil
+    mode: box
+
+# ============================================================
+# DIAGNOSTIK
+# ============================================================
+text_sensor:
+  - platform: openthread_info
+    ip_address:
+      name: "Thread IP Address"
+    role:
+      name: "Thread Role"
+  - platform: uptime
+    name: "Uptime"
+    icon: mdi:timer-outline

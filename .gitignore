@@ -1,0 +1,23 @@
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (wenn jemand die YAML direkt kopiert)
+secrets.yaml
+secrets.yml
+
+# ESPHome Build-Artefakte (falls jemand lokal baut)
+.esphome/
+build/
+__pycache__/
+*.pyc
+
+# Logs
+*.log
